@@ -53,17 +53,41 @@ def test_person_2():
     X, y = generate_dataset()
     X_train, X_test, y_train, y_test = split_and_normalize(X, y)
 
-    w_a, b_a, hist_a = train(X_train, y_train, learning_rate=0.1, epochs=1000, use_numerical=False)
-    w_n, b_n, hist_n = train(X_train, y_train, learning_rate=0.1, epochs=1000, use_numerical=True)
+    w_a, b_a, hist_a = train(
+        X_train, y_train, learning_rate=0.1, epochs=1000, use_numerical=False, verbose=False
+    )
+    w_n, b_n, hist_n = train(
+        X_train, y_train, learning_rate=0.1, epochs=1000, use_numerical=True, verbose=False
+    )
 
+    # Analytical and numerical training should converge to essentially identical parameters & losses
+    assert len(hist_a) == 1000 and len(hist_n) == 1000
+    assert hist_a[-1] < hist_a[0], "Training loss did not decrease"
+    assert all(hist_a[i] >= hist_a[i + 1] - 1e-12 for i in range(len(hist_a) - 1)), (
+        "Loss should decrease monotonically at lr=0.1"
+    )
     assert np.allclose(w_a, w_n, atol=1e-6)
     assert np.isclose(b_a, b_n, atol=1e-6)
+    assert np.allclose(hist_a, hist_n, atol=1e-7)
 
+    # Prediction & accuracy checks (threshold=0.5 inclusive -> 1, below -> 0)
+    y_pred_train = predict(X_train, w_a, b_a)
     y_pred_test = predict(X_test, w_a, b_a)
+    assert set(np.unique(y_pred_test)).issubset({0, 1})
+    assert np.array_equal(predict(np.zeros((1, 2)), np.zeros(2), 0.0, threshold=0.5), np.array([1]))
+
+    assert accuracy(np.array([0, 1, 1, 0]), np.array([0, 1, 1, 0])) == 1.0
+    assert accuracy(np.array([0, 1, 1, 0]), np.array([1, 0, 0, 1])) == 0.0
+    assert np.isclose(accuracy(np.array([0, 1, 1, 0]), np.array([0, 1, 0, 0])), 0.75)
+
+    train_acc = accuracy(y_train, y_pred_train)
     test_acc = accuracy(y_test, y_pred_test)
     assert hist_a[-1] < 0.1, f"Unexpected final training loss: {hist_a[-1]}"
     assert test_acc >= 0.95, f"Unexpected test accuracy: {test_acc}"
-    print(f"[PASS] Person 2 checks (train loss = {hist_a[-1]:.4f}, test acc = {test_acc:.2%})")
+    print(
+        f"[PASS] Person 2 checks (train loss = {hist_a[-1]:.4f}, "
+        f"train acc = {train_acc:.2%}, test acc = {test_acc:.2%})"
+    )
 
 
 if __name__ == "__main__":
