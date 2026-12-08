@@ -41,7 +41,9 @@ def test_person_1():
     assert np.isclose(loss, np.log(2), atol=1e-6)
 
     dw_exact, db_exact = compute_gradient(X_train, y_train, w, b)
+    w_before = np.copy(w)
     dw_approx, db_approx = numerical_gradient(X_train, y_train, w, b, h=1e-5)
+    assert np.array_equal(w, w_before), "numerical_gradient must not mutate w"
     max_diff = max(np.max(np.abs(dw_exact - dw_approx)), abs(db_exact - db_approx))
     assert max_diff < 1e-8, f"Gradient mismatch too large: {max_diff}"
     print(f"[PASS] Person 1 checks (max grad diff = {max_diff:.2e})")
@@ -65,5 +67,11 @@ def test_person_2():
 
 
 if __name__ == "__main__":
-    test_person_1()
-    test_person_2()
+    args = set(sys.argv[1:])
+    if "--person1" in args:
+        test_person_1()
+    elif "--person2" in args:
+        test_person_2()
+    else:
+        test_person_1()
+        test_person_2()
